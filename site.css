@@ -246,8 +246,12 @@ dialog.detail::backdrop { background: rgba(10, 11, 13, .45); backdrop-filter: bl
 .detail h2 { font-size: 1.5rem; letter-spacing: -0.025em; }
 .detail p { color: var(--ink-2); }
 .detail .links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.detail .bar {
+    position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: .75rem;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+}
 .detail .close {
-    position: absolute; top: .75rem; right: .75rem; width: 36px; height: 36px; border-radius: 10px;
+    width: 36px; height: 36px; border-radius: 10px;
     border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer;
     display: grid; place-items: center; font-size: 1.1rem; line-height: 1;
 }
