@@ -7,8 +7,9 @@
 * [Home](index.html) — hero, positioning, primary calls to action.
 * [About](index.html#about) — background, career through-line, how to get in touch.
 * [Focus](index.html#focus) — three areas of current work: cooperative agents, clinical data interfaces, product at scale.
-* [Work](index.html#projects) — eight projects across open source, research, and health-system product work.
-* [Elsewhere](index.html#elsewhere) — links to Google Scholar, GitHub, Medium, LinkedIn, and Calendly.
+* [Contact](index.html#contact) — calendar booking, email and phone.
+* [Selected projects](index.html#projects) — four featured projects.
+* [Projects](projects.html) — all projects, filterable by type (open source, product, research, experiment). Data lives in projects-data.js.
 
 ## Selected projects
 
@@ -24,4 +25,4 @@
 ## Contact
 
 * Toronto, Canada.
-* Email is assembled client-side via JavaScript to avoid scraper harvesting; phone and Calendly link are in the footer.
+* Email is assembled client-side via JavaScript to avoid scraper harvesting; phone and calendar link are in the Contact section.
