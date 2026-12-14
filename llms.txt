@@ -8,8 +8,7 @@
 * [About](index.html#about) — background, career through-line, how to get in touch.
 * [Focus](index.html#focus) — three areas of current work: cooperative agents, clinical data interfaces, product at scale.
 * [Contact](index.html#contact) — calendar booking, email and phone.
-* [Selected projects](index.html#projects) — four featured projects.
-* [Projects](projects.html) — all projects, filterable by type (open source, product, research, experiment). Data lives in projects-data.js.
+* [Projects](index.html#projects) — all projects with images, filterable by type (open source, product, research, experiment). Data lives in projects-data.js.
 
 ## Selected projects
 

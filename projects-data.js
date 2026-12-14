@@ -1,22 +1,20 @@
 /* ============================================================
-   Projects — the single source of truth for the site.
+   Projects — shown in the Projects section of index.html.
 
    To add a project, copy one of the objects below and edit it.
-   It appears on projects.html automatically, and on the home
-   page too if `featured: true`.
+   Order here is the order on the page.
 
    Fields
-     id        short unique slug (used in the URL: projects.html#id)
+     id        short unique slug (used as the card's anchor: index.html#id)
      title     project name
      kind      one of: "Open source", "Research", "Product", "Experiment"
-               (the filter chips on projects.html are built from these)
-     summary   one or two sentences for the card
-     details   optional longer paragraph(s) shown in the detail view
+               (the filter chips are built from these)
+     summary   one or two sentences
      tags      short keywords
      image     path under images/ (optional)
-     video     YouTube embed URL (optional, shown in the detail view)
+     video     YouTube embed URL (optional): the image becomes a play
+               button that loads the video in place
      links     [{ label, url }]
-     featured  true to show on the home page
    ============================================================ */
 
 window.PROJECTS = [
@@ -25,22 +23,18 @@ window.PROJECTS = [
         title: 'The Healthcare Agents Collective',
         kind: 'Open source',
         summary: 'A team of AI agents (orchestration, triage and FHIR) that collaborate over Google\'s A2A protocol to deliver better patient care.',
-        details: 'Each agent has a narrow job and talks to the others over the open Agent-to-Agent protocol. An orchestrator routes the request, a triage agent reasons about urgency, and a FHIR agent pulls real clinical context, so the collective behaves like a small care team rather than a single chatbot.',
         tags: ['Multi-agent', 'A2A', 'FHIR'],
         image: 'images/thac_image.png',
-        links: [{ label: 'GitHub', url: 'https://github.com/micklynch/health-agents-collective' }],
-        featured: true
+        links: [{ label: 'GitHub', url: 'https://github.com/micklynch/health-agents-collective' }]
     },
     {
         id: 'mcp-fhir',
         title: 'MCP Server for FHIR',
         kind: 'Open source',
         summary: 'Query a FHIR server in plain language, e.g. "patients called John Smith over 55 taking diphenhydramine".',
-        details: 'A Model Context Protocol server that exposes a HAPI FHIR endpoint as tools an LLM can call. Clinicians and analysts can ask questions in plain English instead of writing FHIR search syntax.',
         tags: ['MCP', 'FHIR', 'NLP'],
         image: 'images/hapi-mcp.png',
-        links: [{ label: 'GitHub', url: 'https://github.com/micklynch/hapi-mcp' }],
-        featured: true
+        links: [{ label: 'GitHub', url: 'https://github.com/micklynch/hapi-mcp' }]
     },
     {
         id: 'referwell',
@@ -50,19 +44,16 @@ window.PROJECTS = [
         tags: ['Care coordination', 'Workflow'],
         image: 'images/referwell.png',
         video: 'https://www.youtube.com/embed/f30TH-g13vs',
-        links: [{ label: 'Read on Medium', url: 'https://medium.com/p/b37f5a6458da' }],
-        featured: true
+        links: [{ label: 'Read on Medium', url: 'https://medium.com/p/b37f5a6458da' }]
     },
     {
         id: 'providence',
         title: 'AI Products at Providence',
         kind: 'Product',
         summary: 'Led AI product initiatives reaching millions of patients, reducing clinical workload and improving patient engagement.',
-        details: 'Owned the roadmap for AI products inside a large health system, taking initiatives from pilot to production, driving adoption across care teams, and operationalising product strategy.',
         tags: ['Health system', 'Product strategy'],
         image: 'images/providence.png',
-        links: [{ label: 'Providence Innovation', url: 'https://innovation.providence.org/' }],
-        featured: true
+        links: [{ label: 'Providence Innovation', url: 'https://innovation.providence.org/' }]
     },
     {
         id: 'hospitalgpt',

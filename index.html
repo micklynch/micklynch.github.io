@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 <link rel="llm" href="/llms.txt" type="text/markdown">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥦</text></svg>">
 </head>
@@ -35,7 +35,7 @@
     <a class="brand" href="index.html"><span class="dot" aria-hidden="true"></span>Michael Lynch</a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#about" class="hide-sm">About</a>
-      <a href="projects.html">Projects</a>
+      <a href="#projects">Projects</a>
       <a href="https://medium.com/@micklynch_6905" target="_blank" rel="noopener noreferrer" class="hide-sm">Writing</a>
       <a href="#contact">Contact</a>
       <button class="theme-toggle" type="button" aria-label="Toggle dark mode">
@@ -59,7 +59,7 @@
       teams and the patients they serve.
     </p>
     <div class="cta reveal">
-      <a class="btn primary" href="projects.html">
+      <a class="btn primary" href="#projects">
         View projects
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
@@ -107,9 +107,11 @@
 
 <section class="section" id="projects">
   <div class="container">
-    <div class="label reveal">Selected projects <a href="projects.html">All projects →</a></div>
-    <div class="rows" id="featured"></div>
-    <noscript><p><a href="projects.html">See all projects</a></p></noscript>
+    <div class="label reveal">Projects</div>
+    <p class="section-intro reveal">Open source, research, and products built inside health systems.</p>
+    <div class="filters reveal" id="filters" role="group" aria-label="Filter projects"></div>
+    <div class="projects" id="project-list" aria-live="polite"></div>
+    <noscript><p>Turn on JavaScript to see the projects, or find them on <a href="https://github.com/micklynch">GitHub</a>.</p></noscript>
   </div>
 </section>
 
@@ -139,7 +141,7 @@
   <div class="container">
     <span>© <span id="year"></span> Michael Lynch · Toronto</span>
     <nav aria-label="Footer">
-      <a href="projects.html">Projects</a>
+      <a href="#projects">Projects</a>
       <a href="https://github.com/micklynch" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a href="https://www.linkedin.com/in/michaellynchphd" target="_blank" rel="noopener noreferrer">LinkedIn</a>
       <a href="heart.html" title="Easter egg">♥</a>
@@ -147,7 +149,7 @@
   </div>
 </footer>
 
-<script src="projects-data.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="projects-data.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>
