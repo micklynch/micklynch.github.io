@@ -1,11 +1,11 @@
-// Michael Lynch — site behaviour (index.html)
+// Michael Lynch: site behaviour (index.html)
 
 (function () {
     'use strict';
 
-    var root = document.documentElement;
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var projects = window.PROJECTS || [];
+    var list = document.getElementById('project-list');
+    var filters = document.getElementById('filters');
 
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -13,143 +13,66 @@
         });
     }
 
-    // ---------- Theme toggle ----------
-    var toggle = document.querySelector('.theme-toggle');
-    if (toggle) {
-        toggle.addEventListener('click', function () {
-            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            root.setAttribute('data-theme', next);
-            try { localStorage.setItem('theme', next); } catch (e) {}
-        });
+    function link(url, label, extra) {
+        return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"' + (extra || '') + '>' + esc(label) + '</a>';
     }
 
-    // ---------- Nav border on scroll ----------
-    var nav = document.querySelector('.nav');
-    function onScroll() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 8); }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-
-    // ---------- Footer year ----------
-    var yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
+    document.getElementById('year').textContent = new Date().getFullYear();
 
     // ---------- Email reveal (obfuscated so scrapers don't harvest it) ----------
     var emailBtn = document.getElementById('email-link');
-    var emailText = document.getElementById('email-text');
-    if (emailBtn && emailText) {
-        emailBtn.addEventListener('click', function () {
-            var email = 'michael.lynch' + '@' + 'outlook' + '.' + 'com';
-            if (emailText.textContent === email) { window.location.href = 'mailto:' + email; return; }
-            emailText.textContent = email;
+    emailBtn.addEventListener('click', function () {
+        var email = 'michael.lynch' + '@' + 'outlook' + '.' + 'com';
+        if (emailBtn.textContent === email) { window.location.href = 'mailto:' + email; return; }
+        emailBtn.textContent = email;
+    });
+
+    // ---------- Projects ----------
+    list.innerHTML = projects.map(function (p) {
+        var links = (p.links || []).map(function (l) { return link(l.url, l.label); });
+        // Plays in place; without the script's help the link still opens YouTube
+        if (p.video) links.unshift(link(p.video.replace('/embed/', '/watch?v='), 'Watch the video', ' data-video="' + esc(p.video) + '"'));
+        return '<article class="project" id="' + esc(p.id) + '" data-kind="' + esc(p.kind) + '">' +
+            '<div class="figure"' + (p.lift ? ' style="--lift:' + esc(p.lift) + '"' : '') + '>' +
+            (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.alt || p.title) + '">' : '') + '</div>' +
+            '<h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>' +
+            '<p class="meta">' + esc(p.kind) + ': ' + esc((p.tags || []).join(', ')) + '</p>' +
+            '<div class="links">' + links.join('') + '</div></article>';
+    }).join('');
+
+    list.addEventListener('click', function (e) {
+        var a = e.target.closest('a[data-video]');
+        if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        var card = a.closest('.project');
+        var figure = card.querySelector('.figure');
+        figure.classList.add('playing');
+        figure.innerHTML = '<iframe src="' + esc(a.getAttribute('data-video')) + '?autoplay=1&amp;rel=0" title="' +
+            esc(card.querySelector('h3').textContent) + ' video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        figure.scrollIntoView({ block: 'nearest' });
+    });
+
+    // Cards are rendered after load, so honour a #project-id link by hand
+    var target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target && target.classList.contains('project')) {
+        var jump = function () { target.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+        jump();
+        window.addEventListener('load', jump, { once: true });
+    }
+
+    // ---------- Filters ----------
+    var kinds = ['All'];
+    projects.forEach(function (p) { if (kinds.indexOf(p.kind) < 0) kinds.push(p.kind); });
+    filters.innerHTML = kinds.map(function (k, i) {
+        return '<button type="button" class="chip" data-kind="' + esc(k) + '" aria-pressed="' + (i === 0) + '">' + esc(k) + '</button>';
+    }).join('');
+    filters.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        var kind = chip.getAttribute('data-kind');
+        filters.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+        list.querySelectorAll('.project').forEach(function (card) {
+            card.hidden = kind !== 'All' && card.getAttribute('data-kind') !== kind;
         });
-    }
-
-    // ---------- Hero word rotator ----------
-    var rot = document.querySelector('.rotator');
-    if (rot && !reduced) {
-        var words = rot.getAttribute('data-words').split('|');
-        var i = 0;
-        setInterval(function () {
-            rot.classList.add('out');
-            setTimeout(function () {
-                i = (i + 1) % words.length;
-                rot.textContent = words[i];
-                rot.classList.remove('out');
-            }, 350);
-        }, 2600);
-    }
-
-    var ext = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
-    var play = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
-
-    // ---------- Projects: cards + filters ----------
-    var list = document.getElementById('project-list');
-    var filters = document.getElementById('filters');
-
-    function media(p) {
-        if (p.video) {
-            return '<button type="button" class="frame video" data-video="' + esc(p.video) + '" aria-label="Play ' + esc(p.title) + ' video">' +
-                (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '') + play + '</button>';
-        }
-        return '<div class="frame">' + (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" loading="lazy">' : '') + '</div>';
-    }
-
-    if (list) {
-        list.innerHTML = projects.map(function (p) {
-            return '<article class="project reveal" id="' + esc(p.id) + '" data-kind="' + esc(p.kind) + '">' +
-                media(p) +
-                '<div class="body"><span class="kind">' + esc(p.kind) + '</span><h3>' + esc(p.title) + '</h3>' +
-                '<p>' + esc(p.summary) + '</p>' +
-                '<div class="tags">' + (p.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
-                '<div class="plinks">' + (p.links || []).map(function (l) {
-                    return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ext + '</a>';
-                }).join('') + '</div>' +
-                '</div></article>';
-        }).join('');
-
-        // Cards are rendered after load, so honour a #project-id link by hand
-        var target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (target && target.classList.contains('project')) {
-            target.classList.add('in');
-            var jump = function () { target.scrollIntoView({ block: 'start', behavior: 'instant' }); };
-            jump();
-            // Web fonts and images can reflow the page above the card; jump again once they settle.
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(jump);
-            window.addEventListener('load', jump, { once: true });
-        }
-
-        // Click-to-play: swap the poster for the YouTube player in place
-        list.addEventListener('click', function (e) {
-            var btn = e.target.closest('.frame.video');
-            if (!btn) return;
-            var src = btn.getAttribute('data-video');
-            var wrap = document.createElement('div');
-            wrap.className = 'frame playing';
-            wrap.innerHTML = '<iframe src="' + esc(src + (src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1&rel=0') + '" title="' + esc(btn.getAttribute('aria-label').replace(/^Play /, '')) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
-            btn.replaceWith(wrap);
-        });
-
-        if (filters) {
-            var kinds = ['All'];
-            projects.forEach(function (p) { if (kinds.indexOf(p.kind) < 0) kinds.push(p.kind); });
-            filters.innerHTML = kinds.map(function (k, idx) {
-                var n = k === 'All' ? projects.length : projects.filter(function (p) { return p.kind === k; }).length;
-                return '<button type="button" class="chip" data-kind="' + esc(k) + '" aria-pressed="' + (idx === 0) + '">' + esc(k) + '<span class="count">' + n + '</span></button>';
-            }).join('');
-
-            filters.addEventListener('click', function (e) {
-                var chip = e.target.closest('.chip');
-                if (!chip) return;
-                var kind = chip.getAttribute('data-kind');
-                filters.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
-                var shown = 0;
-                list.querySelectorAll('.project').forEach(function (card) {
-                    var match = kind === 'All' || card.getAttribute('data-kind') === kind;
-                    card.classList.remove('enter');
-                    card.classList.toggle('hide', !match);
-                    if (match && !reduced) {
-                        void card.offsetWidth; // restart animation
-                        card.style.animationDelay = (shown++ * 50) + 'ms';
-                        card.classList.add('enter');
-                    }
-                });
-            });
-        }
-    }
-
-    // ---------- Scroll reveal ----------
-    var items = document.querySelectorAll('.reveal');
-    if (reduced || !('IntersectionObserver' in window)) {
-        items.forEach(function (el) { el.classList.add('in'); });
-        return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry, i) {
-            if (!entry.isIntersecting) return;
-            var el = entry.target;
-            setTimeout(function () { el.classList.add('in'); }, i * 70);
-            io.unobserve(el);
-        });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
-    items.forEach(function (el) { io.observe(el); });
+    });
 })();
