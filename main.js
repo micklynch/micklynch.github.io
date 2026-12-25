@@ -37,7 +37,11 @@
                 '<button type="button" class="pause">Play</button>';
         }
         var img = '<img src="' + esc(p.image) + '" alt="' + alt + '">';
-        return p.still && p.video ? '<button type="button" class="play" data-play' + (p.playAt ? ' style="--play-at:' + esc(p.playAt) + '"' : '') + ' aria-label="Play video: ' + esc(p.title) + '">' + img + '</button>' : img;
+        if (!p.still || !(p.video || p.imageUrl)) return img;
+        var at = p.playAt ? ' style="--play-at:' + esc(p.playAt) + '"' : '';
+        return p.video ?
+            '<button type="button" class="play" data-play' + at + ' aria-label="Play video: ' + esc(p.title) + '">' + img + '</button>' :
+            '<a class="play" href="' + esc(p.imageUrl) + '" target="_blank" rel="noopener noreferrer"' + at + ' aria-label="Watch video: ' + esc(p.title) + '">' + img + '</a>';
     }
 
     list.innerHTML = projects.map(function (p) {

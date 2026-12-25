@@ -25,7 +25,8 @@
      watch     where that link goes if the video can't play in place
                (optional; needed for Vimeo)
      still     true if the image is a frame of the video: shows a play button
-               on the picture (optional)
+               on the picture (optional). If the video's owner has turned off
+               playback on other sites, leave out video and set imageUrl
      playAt    how far across the picture that button sits, e.g. '59%'
                (optional; default 74%)
      links     [{ label, url }]
@@ -110,8 +111,8 @@ window.PROJECTS = [
         alt: 'Episode cover featuring Michael Lynch and Sam Schifman',
         still: true,
         playAt: '59%',
-        video: 'https://www.youtube.com/embed/deJtU5MYTMU',
-        links: [{ label: 'Listen on Apple Podcasts', url: 'https://podcasts.apple.com/ca/podcast/season-1-episode-1-from-hl7-to-mcp-the-infrastructure/id1848024976?i=1000733071811' }]
+        imageUrl: 'https://www.youtube.com/watch?v=deJtU5MYTMU',
+        links: [{ label: 'Watch on YouTube', url: 'https://www.youtube.com/watch?v=deJtU5MYTMU' }, { label: 'Listen on Apple Podcasts', url: 'https://podcasts.apple.com/ca/podcast/season-1-episode-1-from-hl7-to-mcp-the-infrastructure/id1848024976?i=1000733071811' }]
     },
     {
         id: 'agents-in-healthcare-talk',
