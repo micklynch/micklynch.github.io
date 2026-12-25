@@ -7,16 +7,25 @@
    Fields
      id        short unique slug (used as the card's anchor: index.html#id)
      title     project name
-     kind      one of: "Open source", "Research", "Product", "Experiment"
+     kind      one of: "Open source", "Research", "Product", "Experiment",
+               "Talk", "Teaching"
                (the filter chips are built from these)
      summary   one or two sentences
+     more      longer first-person text behind "Read more" (optional)
      tags      short keywords
      image     path under images/ (optional)
      alt       describes the image for screen readers (optional)
      lift      gap between the image and the line under it, e.g. '14px'
                (optional; default is standing on the line)
-     video     YouTube embed URL (optional): adds a "Watch the video" link
-               that plays the video in place of the image
+     video     YouTube or Vimeo embed URL (optional): adds a "Watch the video"
+               link that plays the video in place of the image. A Vimeo URL can
+               end in #t=16m36s to start part-way through
+     watch     where that link goes if the video can't play in place
+               (optional; needed for Vimeo)
+     still     true if the image is a frame of the video: shows a play button
+               on the picture (optional)
+     playAt    how far across the picture that button sits, e.g. '59%'
+               (optional; default 74%)
      links     [{ label, url }]
    ============================================================ */
 
@@ -31,6 +40,19 @@ window.PROJECTS = [
         alt: 'Line drawing of clinicians and robots',
         lift: '-2px',
         links: [{ label: 'GitHub', url: 'https://github.com/micklynch/health-agents-collective' }]
+    },
+    {
+        id: 'vive-2026',
+        title: 'When AI Becomes a Teammate, ViVE 2026',
+        kind: 'Talk',
+        summary: 'On stage in Los Angeles with the UiPath healthcare team, showing how AI agents can take on medical claim denials. The video starts at my part.',
+        tags: ['Agentic AI', 'Claim denials', 'UiPath'],
+        image: 'images/vive-2026.jpg',
+        alt: 'Michael Lynch speaking at a podium at ViVE 2026',
+        still: true,
+        video: 'https://player.vimeo.com/video/1172386825#t=16m36s',
+        watch: 'https://hlth.com/event-recordings/vive26/sessions/agentic-automation-in-healthcare-how-work-changes-when-ai-becomes-a-teammate',
+        links: [{ label: 'Session page at HLTH', url: 'https://hlth.com/event-recordings/vive26/sessions/agentic-automation-in-healthcare-how-work-changes-when-ai-becomes-a-teammate' }]
     },
     {
         id: 'mcp-fhir',
@@ -62,6 +84,42 @@ window.PROJECTS = [
         image: 'images/providence.png',
         alt: 'Providence logo',
         links: [{ label: 'Providence Innovation', url: 'https://innovation.providence.org/' }]
+    },
+    {
+        id: 'data-frontier-podcast',
+        title: 'From HL7 to MCP, The Data Frontier Podcast',
+        kind: 'Talk',
+        summary: 'Patricia Thaine invited Sam Schifman and me to open her podcast with a simple question: what does it actually take to build AI infrastructure that works in healthcare?',
+        more: 'We talked through the messy reality of clinical data, from the many ways a single COVID report can encode "negative" to why a blood pressure reading means little without context. From there we moved through HL7 transparency standards and FHIR interoperability to MCP-based agent communication, federated learning, and the shift from deterministic code to systems you teach rather than program. My favourite line from the episode still holds: healthcare moves at the speed of trust, and right now trust is the bottleneck.',
+        tags: ['Season 1 Episode 1', 'October 2025'],
+        image: 'images/data-frontier-podcast.jpg',
+        alt: 'Episode cover featuring Michael Lynch and Sam Schifman',
+        still: true,
+        playAt: '59%',
+        video: 'https://www.youtube.com/embed/deJtU5MYTMU',
+        links: [{ label: 'Listen on Apple Podcasts', url: 'https://podcasts.apple.com/ca/podcast/season-1-episode-1-from-hl7-to-mcp-the-infrastructure/id1848024976?i=1000733071811' }]
+    },
+    {
+        id: 'agents-in-healthcare-talk',
+        title: 'Opportunities for Agent-Based Applications in Healthcare',
+        kind: 'Talk',
+        summary: 'Lessons from building ReferWell, and where AI agents can meaningfully reduce the burden on health systems.',
+        more: 'Healthcare is full of complex, high-stakes workflows, which makes it a great and hard place to build. In this talk I shared lessons from building ReferWell, a multi-agent referral assistant created during AISC\'s multi-agent cohort, and explored where AI agents can meaningfully reduce burden on health systems and improve outcomes. The short version: the mundane operational problems, referrals, discharge coordination, documentation, are where agents earn their keep first.',
+        tags: ['Aggregate Intellect', 'Maven', 'May 2025'],
+        image: 'images/agents-talk.svg',
+        alt: 'Line drawing of a speaker beside a screen showing connected agents',
+        links: [{ label: 'Watch the talk', url: 'https://maven.com/p/b7e3fc/opportunities-for-agent-based-applications-in-healthcare' }]
+    },
+    {
+        id: 'michener-teaching',
+        title: 'Managing AI in Healthcare, The Michener Institute',
+        kind: 'Teaching',
+        summary: 'I teach on a 13-week virtual course at The Michener Institute of Education at UHN, for healthcare professionals learning to implement AI in real clinical environments.',
+        more: 'The course covers identifying where AI improves productivity, product and development management, lessons from early EHR implementations, human factors, validating and scaling solutions, and preparing staff for AI tools. My sessions include Week 11, Jobs and Skills in an AI Enabled World, on how LLM and agent workflows are changing healthcare roles and what skills are worth building next. Teaching keeps me honest: if I cannot explain an agent workflow to a room of clinicians and managers, I do not understand it well enough yet.',
+        tags: ['AINT131', 'AI implementation'],
+        image: 'images/teaching.svg',
+        alt: 'Line drawing of a class facing a board with a chart',
+        links: [{ label: 'Course page', url: 'https://michener.ca/programs-courses/managing-artificial-intelligence-implementation/' }]
     },
     {
         id: 'hospitalgpt',
