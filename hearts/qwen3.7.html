@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyper-Realistic 3D Beating Heart</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  body { margin: 0; overflow: hidden; background: #050505; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #e0e0e0; }
+  #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+  
+  /* ECG Strip */
+  #ecg-container {
+    position: absolute; top: 20px; right: 20px; width: 300px; height: 100px;
+    background: rgba(0, 20, 0, 0.8); border: 1px solid #00ff00; border-radius: 4px;
+    z-index: 10; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15%);
+    mask-image: linear-gradient(to right, transparent, black 15%);
+  }
+  #ecg-canvas { width: 100%; height: 100%; }
+
+  /* Labels */
+  .label {
+    position: absolute; color: #fff; font-size: 12px; font-weight: bold;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9); pointer-events: none; z-index: 5;
+    background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 3px;
+    border-left: 2px solid #ff4444;
+  }
+
+  /* Controls Panel */
+  #controls {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 10, 15, 0.9); border: 1px solid #333; border-radius: 8px;
+    padding: 15px 20px; z-index: 10; display: flex; gap: 20px; align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.7); flex-wrap: wrap; justify-content: center;
+  }
+  .control-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .control-group label { font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+  input[type="range"] { width: 120px; accent-color: #ff4444; }
+  button {
+    background: #222; color: #fff; border: 1px solid #555; padding: 6px 12px;
+    border-radius: 4px; cursor: pointer; font-size: 12px; transition: all 0.2s;
+  }
+  button:hover { background: #333; border-color: #ff4444; }
+  button.active { background: #ff4444; border-color: #ff4444; color: #fff; }
+  .slice-btn { min-width: 60px; }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="ecg-container">
+  <canvas id="ecg-canvas"></canvas>
+</div>
+
+<div id="labels-container"></div>
+
+<div id="controls">
+  <div class="control-group">
+    <label>Heart Rate: <span id="bpm-val">70</span> BPM</label>
+    <input type="range" id="bpm-slider" min="40" max="180" value="70">
+  </div>
+  <div class="control-group">
+    <label>Contraction Strength</label>
+    <input type="range" id="strength-slider" min="0" max="100" value="60">
+  </div>
+  <div class="control-group">
+    <label>State</label>
+    <button id="btn-play">Pause</button>
+  </div>
+  <div class="control-group">
+    <label>View</label>
+    <button id="btn-labels">Labels: ON</button>
+    <button id="btn-spin">Auto-spin: OFF</button>
+  </div>
+  <div class="control-group">
+    <label>Cross-Section</label>
+    <div style="display: flex; gap: 4px;">
+      <button class="slice-btn active" data-mode="off">Off</button>
+      <button class="slice-btn" data-mode="frontal">Front</button>
+      <button class="slice-btn" data-mode="sagittal">Sag</button>
+      <button class="slice-btn" data-mode="axial">Axial</button>
+    </div>
+    <input type="range" id="depth-slider" min="-100" max="100" value="0" style="width: 140px; margin-top: 4px;">
+  </div>
+  <div class="control-group">
+    <label>Export</label>
+    <button id="btn-record">Record GIF</button>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// PROCEDURAL TEXTURE GENERATION (Canvas 2D)
+// =====================================================================
+function createMyocardiumTexture() {
+  var canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 512;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#5a0000';
+  ctx.fillRect(0, 0, 512, 512);
+  
+  // Striations
+  for (var i = 0; i < 4000; i++) {
+    ctx.strokeStyle = 'rgba(80, 0, 0, 0.3)';
+    ctx.lineWidth = 1 + Math.random() * 2;
+    ctx.beginPath();
+    var x = Math.random() * 512;
+    var y = Math.random() * 512;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (Math.random() - 0.5) * 40, y + 50 + Math.random() * 100);
+    ctx.stroke();
+  }
+  // Capillaries
+  for (var j = 0; j < 800; j++) {
+    ctx.fillStyle = 'rgba(150, 20, 20, 0.6)';
+    ctx.beginPath();
+    ctx.arc(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  var tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createEndocardiumTexture() {
+  var canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 512;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e0a0a0';
+  ctx.fillRect(0, 0, 512, 512);
+  
+  // Trabeculae carneae ridging
+  for (var i = 0; i < 150; i++) {
+    ctx.strokeStyle = 'rgba(255, 220, 220, 0.4)';
+    ctx.lineWidth = 2 + Math.random() * 6;
+    ctx.beginPath();
+    var x = Math.random() * 512;
+    var y = Math.random() * 512;
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 50, y + 100, x - 50, y + 200, x + 20, y + 300);
+    ctx.stroke();
+  }
+  var tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createVesselTexture() {
+  var canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#883333';
+  ctx.fillRect(0, 0, 256, 256);
+  for (var i = 0; i < 500; i++) {
+    ctx.strokeStyle = 'rgba(200, 150, 150, 0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    var x = Math.random() * 256;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + (Math.random() - 0.5) * 10, 256);
+    ctx.stroke();
+  }
+  var tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createFatTexture() {
+  var canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#d4c460';
+  ctx.fillRect(0, 0, 256, 256);
+  for (var i = 0; i < 200; i++) {
+    ctx.fillStyle = 'rgba(220, 210, 100, 0.5)';
+    ctx.beginPath();
+    ctx.arc(Math.random() * 256, Math.random() * 256, 5 + Math.random() * 15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  var tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+var texMyo = createMyocardiumTexture();
+var texEndo = createEndocardiumTexture();
+var texVes = createVesselTexture();
+var texFat = createFatTexture();
+
+// =====================================================================
+// MATERIALS
+// =====================================================================
+var matMyo = new THREE.MeshPhysicalMaterial({
+  map: texMyo, color: 0x660000, roughness: 0.3, metalness: 0.1,
+  clearcoat: 1.0, clearcoatRoughness: 0.2, side: THREE.DoubleSide
+});
+var matEndo = new THREE.MeshPhysicalMaterial({
+  map: texEndo, color: 0xffcccc, roughness: 0.4, metalness: 0.0,
+  clearcoat: 0.8, clearcoatRoughness: 0.3, side: THREE.DoubleSide
+});
+var matVes = new THREE.MeshPhysicalMaterial({
+  map: texVes, color: 0x994444, roughness: 0.4, metalness: 0.1,
+  clearcoat: 0.9, clearcoatRoughness: 0.3, side: THREE.DoubleSide
+});
+var matFat = new THREE.MeshPhysicalMaterial({
+  map: texFat, color: 0xddcc66, roughness: 0.8, metalness: 0.0,
+  clearcoat: 0.2, clearcoatRoughness: 0.8, side: THREE.DoubleSide
+});
+var matCoronary = new THREE.MeshPhysicalMaterial({
+  color: 0xcc0000, roughness: 0.2, metalness: 0.3, clearcoat: 1.0, side: THREE.DoubleSide
+});
+
+// =====================================================================
+// SHADER INJECTION
+// =====================================================================
+var heartUniforms = {
+  uVent: { value: 0.0 },
+  uAtr: { value: 0.0 },
+  uEject: { value: 0.0 },
+  uStrength: { value: 0.6 }
+};
+
+function injectHeartShader(material) {
+  material.onBeforeCompile = function(shader) {
+    shader.uniforms.uVent = heartUniforms.uVent;
+    shader.uniforms.uAtr = heartUniforms.uAtr;
+    shader.uniforms.uEject = heartUniforms.uEject;
+    shader.uniforms.uStrength = heartUniforms.uStrength;
+    
+    var vertexShader = shader.vertexShader;
+    var deformCode = [
+      'uniform float uVent;',
+      'uniform float uAtr;',
+      'uniform float uEject;',
+      'uniform float uStrength;',
+      'vec3 hp = (modelMatrix * vec4(position, 1.0)).xyz;',
+      'float yNorm = clamp((hp.y + 2.5) / 5.5, 0.0, 1.0);',
+      'float sA = uAtr * uStrength;',
+      'float sV = uVent * uStrength;',
+      'float eP = uEject * uStrength;',
+      'if (yNorm > 0.65) {',
+      '  hp.x *= (1.0 - sA * 0.08);',
+      '  hp.z *= (1.0 - sA * 0.08);',
+      '  if (yNorm > 0.85) {',
+      '    hp.x *= (1.0 + eP * 0.04);',
+      '    hp.z *= (1.0 + eP * 0.04);',
+      '  }',
+      '} else {',
+      '  hp.x *= (1.0 - sV * 0.12);',
+      '  hp.z *= (1.0 - sV * 0.12);',
+      '  hp.y += sV * 0.4 * (1.0 - yNorm);',
+      '  float twist = sV * 0.25 * (1.0 - yNorm);',
+      '  float c = cos(twist);',
+      '  float s = sin(twist);',
+      '  float nx = hp.x * c - hp.z * s;',
+      '  float nz = hp.x * s + hp.z * c;',
+      '  hp.x = nx; hp.z = nz;',
+      '}',
+      'gl_Position = projectionMatrix * viewMatrix * vec4(hp, 1.0);'
+    ].join('\n');
+    
+    shader.vertexShader = vertexShader.replace(
+      'gl_Position = projectionMatrix * modelViewMatrix * vec4( transformed, 1.0 );',
+      deformCode
+    );
+  };
+}
+
+[matMyo, matEndo, matVes, matFat, matCoronary].forEach(injectHeartShader);
+
+// =====================================================================
+// SCENE SETUP
+// =====================================================================
+var container = document.getElementById('canvas-container');
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050505);
+
+var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 1, 7);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.localClippingEnabled = true;
+container.appendChild(renderer.domElement);
+
+// Lighting
+var keyLight = new THREE.DirectionalLight(0xffeedd, 1.5);
+keyLight.position.set(5, 5, 5);
+scene.add(keyLight);
+
+var rimLight = new THREE.DirectionalLight(0xccddff, 1.0);
+rimLight.position.set(-5, 2, -5);
+scene.add(rimLight);
+
+var fillLight = new THREE.PointLight(0xffffff, 0.5);
+fillLight.position.set(0, 0, 4);
+scene.add(fillLight);
+
+var ambientLight = new THREE.AmbientLight(0x221111, 0.5);
+scene.add(ambientLight);
+
+// =====================================================================
+// ANATOMY GENERATION
+// =====================================================================
+var heartGroup = new THREE.Group();
+scene.add(heartGroup);
+
+// Helper to create double-walled chamber
+function createChamber(geometry, myoMat, endoMat, scaleOuter, scaleInner, pos, rot) {
+  var group = new THREE.Group();
+  
+  var outerMesh = new THREE.Mesh(geometry, myoMat);
+  outerMesh.scale.set(scaleOuter[0], scaleOuter[1], scaleOuter[2]);
+  group.add(outerMesh);
+  
+  var innerMesh = new THREE.Mesh(geometry, endoMat);
+  innerMesh.scale.set(scaleInner[0], scaleInner[1], scaleInner[2]);
+  group.add(innerMesh);
+  
+  group.position.set(pos[0], pos[1], pos[2]);
+  if (rot) group.rotation.set(rot[0], rot[1], rot[2]);
+  return group;
+}
+
+// Left Ventricle (thick, elongated cone-like)
+var lvGeo = new THREE.SphereGeometry(1, 32, 32);
+var lv = createChamber(lvGeo, matMyo, matEndo, [1.1, 1.6, 1.1], [0.85, 0.85, 0.85], [0.3, -0.5, 0.2], [0, 0, -0.2]);
+heartGroup.add(lv);
+
+// Right Ventricle (crescent, wraps anteriorly, thinner)
+var rvGeo = new THREE.SphereGeometry(1, 32, 32);
+var rv = createChamber(rvGeo, matMyo, matEndo, [0.9, 1.4, 0.7], [0.88, 0.88, 0.88], [-0.5, -0.3, 0.5], [0, 0, 0.1]);
+heartGroup.add(rv);
+
+// Left Atrium (posterior)
+var laGeo = new THREE.SphereGeometry(1, 32, 32);
+var la = createChamber(laGeo, matMyo, matEndo, [1.0, 0.8, 0.9], [0.85, 0.85, 0.85], [0.3, 1.2, -0.6], [0, 0, 0]);
+heartGroup.add(la);
+
+// Right Atrium (anterior-right)
+var raGeo = new THREE.SphereGeometry(1, 32, 32);
+var ra = createChamber(raGeo, matMyo, matEndo, [0.9, 1.0, 0.8], [0.85, 0.85, 0.85], [-0.6, 1.0, 0.3], [0, 0, 0]);
+heartGroup.add(ra);
+
+// Appendages
+var raaGeo = new THREE.ConeGeometry(0.3, 0.6, 16);
+var raa = new THREE.Mesh(raaGeo, matMyo);
+raa.position.set(-0.9, 1.2, 0.5);
+raa.rotation.z = 0.5;
+heartGroup.add(raa);
+
+var laaGeo = new THREE.ConeGeometry(0.25, 0.5, 16);
+var laa = new THREE.Mesh(laaGeo, matMyo);
+laa.position.set(0.8, 1.3, -0.4);
+laa.rotation.z = -0.5;
+heartGroup.add(laa);
+
+// Epicardial Fat Pads (AV groove, interventricular grooves)
+var fatGeo1 = new THREE.TorusGeometry(1.0, 0.15, 16, 50);
+var fat1 = new THREE.Mesh(fatGeo1, matFat);
+fat1.position.set(0, 0.5, 0);
+fat1.rotation.x = Math.PI / 2;
+fat1.scale.set(1, 1, 0.8);
+heartGroup.add(fat1);
+
+var fatGeo2 = new THREE.CylinderGeometry(0.1, 0.15, 2.5, 16);
+var fat2 = new THREE.Mesh(fatGeo2, matFat);
+fat2.position.set(-0.1, -0.5, 0.35);
+fat2.rotation.z = 0.2;
+heartGroup.add(fat2);
+
+// Vessels Helper
+function createVessel(path, radius, material) {
+  var geo = new THREE.TubeGeometry(path, 20, radius, 16, false);
+  var outer = new THREE.Mesh(geo, material);
+  var innerGeo = new THREE.TubeGeometry(path, 20, radius * 0.7, 16, false);
+  var inner = new THREE.Mesh(innerGeo, new THREE.MeshPhysicalMaterial({ color: 0x330000, side: THREE.DoubleSide }));
+  var group = new THREE.Group();
+  group.add(outer);
+  group.add(inner);
+  return group;
+}
+
+// Aorta (ascends, arches left and posterior)
+var aortaCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.2, 0.8, 0),
+  new THREE.Vector3(0.2, 2.5, -0.2),
+  new THREE.Vector3(-0.5, 3.0, -0.8),
+  new THREE.Vector3(-1.0, 2.5, -1.2),
+  new THREE.Vector3(-1.0, 0.0, -1.5)
+]);
+heartGroup.add(createVessel(aortaCurve, 0.35, matVes));
+
+// Aortic branches
+var brachioCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.4, 2.9, -0.8), new THREE.Vector3(-0.2, 3.5, -0.8)]);
+heartGroup.add(createVessel(brachioCurve, 0.12, matVes));
+var carotidCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.6, 3.0, -0.9), new THREE.Vector3(-0.6, 3.6, -1.0)]);
+heartGroup.add(createVessel(carotidCurve, 0.1, matVes));
+var subclavianCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.9, 2.8, -1.1), new THREE.Vector3(-1.8, 3.0, -1.0)]);
+heartGroup.add(createVessel(subclavianCurve, 0.11, matVes));
+
+// Pulmonary Trunk (exits RV anteriorly, crosses in front of aorta, bifurcates)
+var pulCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.2, 0.8, 0.5),
+  new THREE.Vector3(-0.2, 2.2, 0.6),
+  new THREE.Vector3(0.2, 2.5, 0.4)
+]);
+heartGroup.add(createVessel(pulCurve, 0.3, matVes));
+
+var pulLeftCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.2, 2.5, 0.4), new THREE.Vector3(-1.5, 2.0, 0.2)]);
+heartGroup.add(createVessel(pulLeftCurve, 0.15, matVes));
+var pulRightCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.2, 2.5, 0.4), new THREE.Vector3(1.5, 2.2, 0.3)]);
+heartGroup.add(createVessel(pulRightCurve, 0.15, matVes));
+
+// Vena Cava
+var svcCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.6, 1.2, 0.3), new THREE.Vector3(-0.6, 3.5, 0.3)]);
+heartGroup.add(createVessel(svcCurve, 0.25, matVes));
+var ivcCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.6, 0.2, 0.3), new THREE.Vector3(-0.6, -2.0, 0.3)]);
+heartGroup.add(createVessel(ivcCurve, 0.28, matVes));
+
+// Pulmonary Veins (4 entering LA posteriorly)
+var pvPositions = [[0.6, 1.2, -1.0], [1.2, 1.2, -0.8], [0.6, 0.6, -1.0], [1.2, 0.6, -0.8]];
+for (var i = 0; i < 4; i++) {
+  var pvc = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(pvPositions[i][0], pvPositions[i][1], pvPositions[i][2]),
+    new THREE.Vector3(pvPositions[i][0] + 0.5, pvPositions[i][1], pvPositions[i][2] - 0.5)
+  ]);
+  heartGroup.add(createVessel(pvc, 0.1, matVes));
+}
+
+// Coronary Arteries
+var ladCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, 0.5, 0.4),
+  new THREE.Vector3(-0.2, -0.5, 0.5),
+  new THREE.Vector3(0.1, -1.5, 0.3)
+]);
+var lad = new THREE.Mesh(new THREE.TubeGeometry(ladCurve, 20, 0.04, 8, false), matCoronary);
+heartGroup.add(lad);
+
+var lcxCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, 0.5, 0.2),
+  new THREE.Vector3(0.8, 0.6, -0.2),
+  new THREE.Vector3(1.0, 0.2, -0.6)
+]);
+var lcx = new THREE.Mesh(new THREE.TubeGeometry(lcxCurve, 20, 0.04, 8, false), matCoronary);
+heartGroup.add(lcx);
+
+var rcaCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, 0.5, 0.2),
+  new THREE.Vector3(-0.8, 0.4, 0.6),
+  new THREE.Vector3(-0.6, -0.5, 0.7)
+]);
+var rca = new THREE.Mesh(new THREE.TubeGeometry(rcaCurve, 20, 0.045, 8, false), matCoronary);
+heartGroup.add(rca);
+
+// Apply clipping plane to all materials
+var clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+[matMyo, matEndo, matVes, matFat, matCoronary].forEach(function(mat) {
+  mat.clippingPlanes = [clipPlane];
+});
+
+// Tilt entire heart ~30 degrees left, apex down-left
+heartGroup.rotation.z = 0.3;
+heartGroup.rotation.x = 0.1;
+
+// =====================================================================
+// CUSTOM ORBIT CONTROLS
+// =====================================================================
+var isDragging = false;
+var isPanning = false;
+var previousMousePosition = { x: 0, y: 0 };
+var spherical = new THREE.Spherical().setFromVector3(camera.position);
+var target = new THREE.Vector3(0, 0, 0);
+var autoSpin = false;
+
+renderer.domElement.addEventListener('mousedown', function(e) {
+  if (e.button === 0) isDragging = true;
+  if (e.button === 2) isPanning = true;
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+window.addEventListener('mouseup', function() {
+  isDragging = false;
+  isPanning = false;
+});
+
+window.addEventListener('mousemove', function(e) {
+  var deltaMove = { x: e.clientX - previousMousePosition.x, y: e.clientY - previousMousePosition.y };
+  
+  if (isDragging) {
+    spherical.theta -= deltaMove.x * 0.005;
+    spherical.phi += deltaMove.y * 0.005;
+    spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+    camera.position.setFromSpherical(spherical).add(target);
+    camera.lookAt(target);
+  }
+  
+  if (isPanning) {
+    var panSpeed = 1.5 * (camera.position.distanceTo(target) / 5) * 0.01;
+    var right = new THREE.Vector3();
+    var up = new THREE.Vector3();
+    right.setFromMatrixColumn(camera.matrix, 0);
+    up.setFromMatrixColumn(camera.matrix, 1);
+    target.addScaledVector(right, -deltaMove.x * panSpeed);
+    target.addScaledVector(up, deltaMove.y * panSpeed);
+    camera.position.addScaledVector(right, -deltaMove.x * panSpeed);
+    camera.position.addScaledVector(up, deltaMove.y * panSpeed);
+  }
+  
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('wheel', function(e) {
+  e.preventDefault();
+  spherical.radius += e.deltaY * 0.01;
+  spherical.radius = Math.max(2, Math.min(15, spherical.radius));
+  camera.position.setFromSpherical(spherical).add(target);
+  camera.lookAt(target);
+}, { passive: false });
+
+// =====================================================================
+// CARDIAC CYCLE & ECG
+// =====================================================================
+var bpm = 70;
+var isPlaying = true;
+var showLabels = true;
+var beatPhase = 0; // 0 to 1
+var lastTime = Date.now();
+
+function getBeatValues(phase, strength) {
+  var atr = 0, vent = 0, eject = 0;
+  if (phase < 0.15) {
+    atr = Math.sin((phase / 0.15) * Math.PI);
+  } else if (phase < 0.45) {
+    var vp = (phase - 0.15) / 0.30;
+    vent = Math.sin(vp * Math.PI);
+    if (vp > 0.2 && vp < 0.7) {
+      eject = Math.sin(((vp - 0.2) / 0.5) * Math.PI);
+    }
+  }
+  return {
+    atr: Math.pow(Math.max(0, atr), 0.7) * strength,
+    vent: Math.pow(Math.max(0, vent), 0.7) * strength,
+    eject: Math.pow(Math.max(0, eject), 0.7) * strength
+  };
+}
+
+function getECGValue(phase) {
+  var v = 0;
+  v += 0.15 * Math.exp(-Math.pow((phase - 0.08) / 0.03, 2));
+  v -= 0.2 * Math.exp(-Math.pow((phase - 0.14) / 0.01, 2));
+  v += 0.8 * Math.exp(-Math.pow((phase - 0.16) / 0.015, 2));
+  v -= 0.15 * Math.exp(-Math.pow((phase - 0.18) / 0.01, 2));
+  v += 0.25 * Math.exp(-Math.pow((phase - 0.35) / 0.05, 2));
+  return v;
+}
+
+// ECG Canvas Setup
+var ecgCanvas = document.getElementById('ecg-canvas');
+var ecgCtx = ecgCanvas.getContext('2d');
+ecgCanvas.width = 300; ecgCanvas.height = 100;
+var ecgData = new Float32Array(300);
+for (var i = 0; i < 300; i++) ecgData[i] = 0;
+
+function updateECG(phase) {
+  for (var i = 0; i < 299; i++) ecgData[i] = ecgData[i + 1];
+  ecgData[299] = getECGValue(phase);
+  
+  ecgCtx.fillStyle = 'rgba(0, 20, 0, 0.2)';
+  ecgCtx.fillRect(0, 0, 300, 100);
+  
+  // Grid
+  ecgCtx.strokeStyle = 'rgba(0, 100, 0, 0.3)';
+  ecgCtx.lineWidth = 1;
+  ecgCtx.beginPath();
+  for (var x = 0; x < 300; x += 30) { ecgCtx.moveTo(x, 0); ecgCtx.lineTo(x, 100); }
+  for (var y = 0; y < 100; y += 30) { ecgCtx.moveTo(0, y); ecgCtx.lineTo(300, y); }
+  ecgCtx.stroke();
+  
+  // Waveform
+  ecgCtx.strokeStyle = '#00ff00';
+  ecgCtx.lineWidth = 2;
+  ecgCtx.beginPath();
+  for (var i = 0; i < 300; i++) {
+    var px = i;
+    var py = 50 - (ecgData[i] * 60);
+    if (i === 0) ecgCtx.moveTo(px, py);
+    else ecgCtx.lineTo(px, py);
+  }
+  ecgCtx.stroke();
+}
+
+// =====================================================================
+// LABELS
+// =====================================================================
+var labelsData = [
+  { name: "Aorta", pos: new THREE.Vector3(0, 2.5, -0.8) },
+  { name: "Pulmonary Trunk", pos: new THREE.Vector3(0, 2.0, 0.6) },
+  { name: "Right Atrium", pos: new THREE.Vector3(-0.8, 1.0, 0.3) },
+  { name: "Left Atrium", pos: new THREE.Vector3(0.6, 1.2, -0.6) },
+  { name: "Right Ventricle", pos: new THREE.Vector3(-0.6, -0.3, 0.6) },
+  { name: "Left Ventricle", pos: new THREE.Vector3(0.5, -0.5, 0.3) },
+  { name: "Superior Vena Cava", pos: new THREE.Vector3(-0.6, 2.8, 0.3) },
+  { name: "LAD Artery", pos: new THREE.Vector3(-0.2, -0.5, 0.5) }
+];
+
+var labelsContainer = document.getElementById('labels-container');
+var labelElements = [];
+labelsData.forEach(function(d) {
+  var el = document.createElement('div');
+  el.className = 'label';
+  el.textContent = d.name;
+  el.style.display = showLabels ? 'block' : 'none';
+  labelsContainer.appendChild(el);
+  labelElements.push({ el: el, pos: d.pos });
+});
+
+function updateLabels() {
+  if (!showLabels) return;
+  labelElements.forEach(function(l) {
+    var vec = l.pos.clone();
+    // Apply heart group transforms manually for projection accuracy
+    vec.applyMatrix4(heartGroup.matrixWorld);
+    vec.project(camera);
+    
+    if (vec.z < 1) {
+      var x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+      var y = (-(vec.y * 0.5) + 0.5) * window.innerHeight;
+      l.el.style.left = x + 'px';
+      l.el.style.top = y + 'px';
+      l.el.style.display = 'block';
+    } else {
+      l.el.style.display = 'none';
+    }
+  });
+}
+
+// =====================================================================
+// UI CONTROLS
+// =====================================================================
+document.getElementById('bpm-slider').addEventListener('input', function(e) {
+  bpm = parseInt(e.target.value);
+  document.getElementById('bpm-val').textContent = bpm;
+});
+
+document.getElementById('strength-slider').addEventListener('input', function(e) {
+  heartUniforms.uStrength.value = parseInt(e.target.value) / 100;
+});
+
+document.getElementById('btn-play').addEventListener('click', function() {
+  isPlaying = !isPlaying;
+  this.textContent = isPlaying ? 'Pause' : 'Play';
+});
+
+document.getElementById('btn-labels').addEventListener('click', function() {
+  showLabels = !showLabels;
+  this.textContent = 'Labels: ' + (showLabels ? 'ON' : 'OFF');
+  labelElements.forEach(function(l) {
+    l.el.style.display = showLabels ? 'block' : 'none';
+  });
+});
+
+document.getElementById('btn-spin').addEventListener('click', function() {
+  autoSpin = !autoSpin;
+  this.textContent = 'Auto-spin: ' + (autoSpin ? 'ON' : 'OFF');
+});
+
+var sliceMode = 'off';
+var sliceButtons = document.querySelectorAll('.slice-btn');
+sliceButtons.forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    sliceButtons.forEach(function(b) { b.classList.remove('active'); });
+    this.classList.add('active');
+    sliceMode = this.getAttribute('data-mode');
+    updateClipPlane();
+  });
+});
+
+document.getElementById('depth-slider').addEventListener('input', updateClipPlane);
+
+function updateClipPlane() {
+  var depth = parseInt(document.getElementById('depth-slider').value) / 20;
+  if (sliceMode === 'off') {
+    renderer.localClippingEnabled = false;
+  } else {
+    renderer.localClippingEnabled = true;
+    if (sliceMode === 'frontal') {
+      clipPlane.normal.set(0, 0, 1);
+      clipPlane.constant = depth;
+    } else if (sliceMode === 'sagittal') {
+      clipPlane.normal.set(1, 0, 0);
+      clipPlane.constant = depth;
+    } else if (sliceMode === 'axial') {
+      clipPlane.normal.set(0, 1, 0);
+      clipPlane.constant = depth;
+    }
+  }
+}
+
+// =====================================================================
+// GIF RECORDER (Pure JS, ES5 style)
+// =====================================================================
+var isRecording = false;
+var recordFrames = [];
+var maxFrames = 24; // ~2 cycles at 12fps for 60bpm
+
+document.getElementById('btn-record').addEventListener('click', function() {
+  if (isRecording) return;
+  isRecording = true;
+  recordFrames = [];
+  this.textContent = "Recording...";
+  this.disabled = true;
+  
+  // Temporarily resize for 380x380 capture
+  renderer.setSize(380, 380);
+  camera.aspect = 1;
+  camera.updateProjectionMatrix();
+});
+
+function finishRecording() {
+  isRecording = false;
+  document.getElementById('btn-record').textContent = "Record GIF";
+  document.getElementById('btn-record').disabled = false;
+  
+  // Restore size
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  
+  // Encode GIF
+  var width = 380, height = 380;
+  var hist = new Uint32Array(32768); // 5-bit RGB quantization
+  
+  // Build frequency histogram
+  for (var f = 0; f < recordFrames.length; f++) {
+    var data = recordFrames[f];
+    for (var i = 0; i < data.length; i += 4) {
+      var r = data[i] >> 3;
+      var g = data[i+1] >> 3;
+      var b = data[i+2] >> 3;
+      var idx = (r << 10) | (g << 5) | b;
+      hist[idx]++;
+    }
+  }
+  
+  var entries = [];
+  for (var i = 0; i < 32768; i++) {
+    if (hist[i] > 0) entries.push({ idx: i, count: hist[i] });
+  }
+  entries.sort(function(a, b) { return b.count - a.count; });
+  
+  var palette = [];
+  var lookup = new Uint8Array(32768);
+  for (var i = 0; i < 256 && i < entries.length; i++) {
+    var e = entries[i];
+    var r = (e.idx >> 10) << 3;
+    var g = ((e.idx >> 5) & 31) << 3;
+    var b = (e.idx & 31) << 3;
+    palette.push(r, g, b);
+    lookup[e.idx] = i;
+  }
+  while (palette.length < 768) palette.push(0);
+  var paletteBytes = new Uint8Array(palette);
+  
+  // LZW Encoding
+  var bytes = [];
+  function wStr(s) { for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+  function wWord(w) { bytes.push(w & 0xff, (w >> 8) & 0xff); }
+  function wByte(b) { bytes.push(b & 0xff); }
+  
+  wStr("GIF89a");
+  wWord(width); wWord(height);
+  wByte(0xf7); // Global color table flag, 8-bit resolution
+  wByte(0); wByte(0);
+  for (var i = 0; i < 768; i++) wByte(paletteBytes[i]);
+  
+  // Netscape Loop Extension
+  wByte(0x21); wByte(0xff); wByte(0x0b);
+  wStr("NETSCAPE2.0");
+  wByte(0x03); wByte(0x01); wWord(0); wByte(0x00);
+  
+  var delay = Math.round(1000 / 12); // 12fps
+  
+  for (var f = 0; f < recordFrames.length; f++) {
+    wByte(0x21); wByte(0xf9); wByte(0x04);
+    wByte(0x00);
+    wWord(delay);
+    wByte(0x00); wByte(0x00); // transparent color index
+    
+    wByte(0x2c); // Image descriptor
+    wWord(0); wWord(0); wWord(width); wWord(height);
+    wByte(0x00);
+    wByte(0x08); // LZW min code size
+    
+    var data = recordFrames[f];
+    var pixels = new Uint8Array(width * height);
+    for (var i = 0; i < data.length; i += 4) {
+      var r = data[i] >> 3;
+      var g = data[i+1] >> 3;
+      var b = data[i+2] >> 3;
+      pixels[i / 4] = lookup[(r << 10) | (g << 5) | b];
+    }
+    
+    // LZW compress
+    var minCodeSize = 8;
+    var clearCode = 1 << minCodeSize;
+    var eoiCode = clearCode + 1;
+    var codeSize = minCodeSize + 1;
+    var nextCode = eoiCode + 1;
+    var dict = {};
+    var bitBuffer = 0;
+    var bitCount = 0;
+    var outBits = [];
+    
+    function emit(code) {
+      bitBuffer |= (code << bitCount);
+      bitCount += codeSize;
+      while (bitCount >= 8) {
+        outBits.push(bitBuffer & 0xff);
+        bitBuffer >>= 8;
+        bitCount -= 8;
+      }
+    }
+    
+    emit(clearCode);
+    var currentCode = pixels[0];
+    
+    for (var i = 1; i < pixels.length; i++) {
+      var k = pixels[i];
+      var key = currentCode + "," + k;
+      if (dict[key] !== undefined) {
+        currentCode = dict[key];
+      } else {
+        emit(currentCode);
+        if (nextCode < 4096) {
+          dict[key] = nextCode++;
+          if (nextCode >= (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+        } else {
+          emit(clearCode);
+          dict = {};
+          nextCode = eoiCode + 1;
+          codeSize = minCodeSize + 1;
+        }
+        currentCode = k;
+      }
+    }
+    if (currentCode !== undefined) emit(currentCode);
+    emit(eoiCode);
+    
+    if (bitCount > 0) {
+      outBits.push(bitBuffer & 0xff);
+    }
+    
+    // Sub-blocks
+    for (var i = 0; i < outBits.length; i += 255) {
+      var chunk = outBits.slice(i, i + 255);
+      wByte(chunk.length);
+      for (var j = 0; j < chunk.length; j++) wByte(chunk[j]);
+    }
+    wByte(0x00); // Block terminator
+  }
+  
+  wByte(0x3b); // GIF Trailer
+  
+  var blob = new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'beating-heart.gif';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// =====================================================================
+// ANIMATION LOOP
+// =====================================================================
+function animate() {
+  requestAnimationFrame(animate);
+  
+  var now = Date.now();
+  var dt = (now - lastTime) / 1000;
+  lastTime = now;
+  
+  if (autoSpin && !isRecording) {
+    heartGroup.rotation.y += 0.005;
+  }
+  
+  if (isPlaying && !isRecording) {
+    var beatDuration = 60 / bpm;
+    beatPhase = (beatPhase + dt / beatDuration) % 1.0;
+    
+    var beats = getBeatValues(beatPhase, heartUniforms.uStrength.value);
+    heartUniforms.uAtr.value = beats.atr;
+    heartUniforms.uVent.value = beats.vent;
+    heartUniforms.uEject.value = beats.eject;
+    
+    // Pulse fill light with ejection
+    fillLight.intensity = 0.5 + beats.eject * 0.5;
+  }
+  
+  updateECG(beatPhase);
+  updateLabels();
+  
+  if (isRecording) {
+    renderer.render(scene, camera);
+    var pixels = new Uint8Array(380 * 380 * 4);
+    renderer.readRenderTargetPixels ? renderer.readRenderTargetPixels() : null; // handled by default read
+    // Fallback for standard canvas read
+    var gl = renderer.domElement.getContext('webgl') || renderer.domElement.getContext('experimental-webgl');
+    gl.readPixels(0, 0, 380, 380, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    
+    // Flip Y for GIF standard
+    var flipped = new Uint8Array(380 * 380 * 4);
+    for (var y = 0; y < 380; y++) {
+      for (var x = 0; x < 380; x++) {
+        var srcIdx = ((379 - y) * 380 + x) * 4;
+        var dstIdx = (y * 380 + x) * 4;
+        flipped[dstIdx] = pixels[srcIdx];
+        flipped[dstIdx+1] = pixels[srcIdx+1];
+        flipped[dstIdx+2] = pixels[srcIdx+2];
+        flipped[dstIdx+3] = 255; // opaque
+      }
+    }
+    recordFrames.push(flipped);
+    
+    if (recordFrames.length >= maxFrames) {
+      finishRecording();
+    }
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+// Handle Resize
+window.addEventListener('resize', function() {
+  if (isRecording) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>

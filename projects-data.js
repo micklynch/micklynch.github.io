@@ -63,7 +63,7 @@ window.PROJECTS = [
         kind: 'Experiment',
         summary: 'I spent my PhD teaching computers to find the heart in MRI scans. Now I ask AI models to build one that beats in your browser, and keep every generation.',
         tags: ['3D', 'Three.js', 'Medical education'],
-        image: 'hearts/media/gray-to-fable-5-2.mp4',
+        image: 'hearts/media/gray-to-opus-5-6.mp4',
         poster: 'hearts/media/gray-498.jpg',
         imageUrl: 'hearts/',
         alt: 'A Gray\'s Anatomy engraving of the heart turning into a beating 3D model',
