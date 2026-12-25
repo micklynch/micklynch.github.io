@@ -36,20 +36,12 @@ window.HEARTS = [
         poster: 'media/kimi-k3.jpg'
     },
     {
-        model: 'GLM 5.2, second version',
+        model: 'GLM 5.2',
         when: 'June 2026',
-        text: 'The same long, narrow heart as the first version, with the fat now lying in a band around the top of the ventricles. They shorten and twist as they squeeze.',
+        text: 'Long and narrow, with ventricles that end in separate points and a band of fat around the top of them. They shorten and twist as they squeeze.',
         page: 'glm5.2-v2.html',
         film: 'media/glm-5-2-v2.mp4',
         poster: 'media/glm-5-2-v2.jpg'
-    },
-    {
-        model: 'GLM 5.2',
-        when: 'June 2026',
-        text: 'Long and narrow, with ventricles that end in separate points. A loop of fat stands away from the surface, and dark patches flicker on the vessels as it beats.',
-        page: 'glm5.2.html',
-        film: 'media/glm-5-2.mp4',
-        poster: 'media/glm-5-2.jpg'
     },
     {
         model: 'Gemini 3.1 Pro',
