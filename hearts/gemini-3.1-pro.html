@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Beating Heart</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #111; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(5, 5, 5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040));
+
+        const uniforms = {
+            uVent: { value: 0 },
+            uAtr: { value: 0 },
+            uEject: { value: 0 }
+        };
+
+        var shaderInject = function(shader) {
+            shader.uniforms.uVent = uniforms.uVent;
+            shader.uniforms.uAtr = uniforms.uAtr;
+            shader.uniforms.uEject = uniforms.uEject;
+            
+            shader.vertexShader = shader.vertexShader.replace(
+                '#include <common>',
+                `#include <common>
+                uniform float uVent;
+                uniform float uAtr;
+                uniform float uEject;`
+            );
+
+            shader.vertexShader = shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `
+                vec3 transformed = vec3(position);
+                float yNorm = clamp((transformed.y + 5.0) / 10.0, 0.0, 1.0);
+                
+                if (transformed.y < 2.0) {
+                    float twistAngle = uVent * (2.0 - transformed.y) * 0.15;
+                    float s = sin(twistAngle);
+                    float c = cos(twistAngle);
+                    mat2 rotZ = mat2(c, -s, s, c);
+                    transformed.xz = rotZ * transformed.xz;
+                    transformed.xz *= (1.0 - uVent * 0.15); 
+                    transformed.y += uVent * yNorm * 0.5; 
+                }
+                
+                if (transformed.y >= 2.0 && transformed.y < 5.0) {
+                    transformed.xz *= (1.0 - uAtr * 0.15);
+                }
+                
+                if (transformed.y >= 5.0) {
+                    transformed.xz *= (1.0 + uEject * 0.08 * sin((transformed.y - 5.0)*1.5));
+                }
+                `
+            );
+        };
+
+        // Heart Geometry
+        const heartGeom = new THREE.CylinderGeometry(2, 0, 10, 32, 32);
+        const heartMat = new THREE.MeshPhongMaterial({ color: 0xaa0000 });
+        heartMat.onBeforeCompile = shaderInject;
+        const heart = new THREE.Mesh(heartGeom, heartMat);
+        scene.add(heart);
+
+        // Epicardial Fat (Grooves) - FIXED
+        const fatGeom = new THREE.TorusGeometry(2.1, 0.2, 16, 100);
+        fatGeom.rotateX(Math.PI/2);
+        fatGeom.translate(0, 1, 0);
+        const fatMat = new THREE.MeshPhongMaterial({ color: 0xffffaa });
+        const fat = new THREE.Mesh(fatGeom, fatMat);
+        scene.add(fat);
+
+        camera.position.z = 15;
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+            
+            uniforms.uVent.value = Math.max(0, Math.sin(t * 5)) * 1.5;
+            uniforms.uAtr.value = Math.max(0, Math.cos(t * 5)) * 1.5;
+            uniforms.uEject.value = Math.max(0, Math.sin(t * 5 - 0.5)) * 2.0;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
