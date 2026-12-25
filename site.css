@@ -84,9 +84,17 @@ h3 { font-weight: 600; font-size: 25px; line-height: 1.2; }
 .project[hidden] { display: none; }
 .figure { height: var(--figure); display: flex; align-items: flex-end; justify-content: center; border-bottom: var(--line); padding: 0 8px; }
 .figure img { max-width: 100%; max-height: calc(var(--figure) - 16px); width: auto; height: auto; margin-bottom: var(--lift, 0); }
+.figure { position: relative; }
+.play { position: relative; display: block; padding: 0; border: var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; overflow: hidden; background: #000; cursor: pointer; }
+.play img { max-height: calc(var(--figure) - 19px); }
+.play::before { content: ""; position: absolute; left: var(--play-at, 74%); top: 50%; width: 76px; height: 76px; margin: -38px; border: var(--line); border-radius: 50%; background: var(--aqua); }
+.play::after { content: ""; position: absolute; left: var(--play-at, 74%); top: 50%; margin: -15px 0 0 -8px; border: solid transparent; border-width: 15px 0 15px 24px; border-left-color: #000; }
+.play:hover::before { background: #fff; }
 .figure.playing { height: auto; padding: 0; aspect-ratio: 16 / 9; }
 .figure iframe { width: 100%; height: 100%; border: 0; }
 .project h3 { margin: 22px 0 6px; font-size: 29px; line-height: 1.15; letter-spacing: -.015em; }
+.project details { margin-top: 10px; }
+.project summary { width: fit-content; padding: 6px 0; font-weight: 700; cursor: pointer; }
 .project .meta { margin: 12px 0; color: var(--ink-2); font-size: 17px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .links a { padding: 8px 0; font-weight: 700; }

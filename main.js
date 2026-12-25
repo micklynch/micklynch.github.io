@@ -28,28 +28,41 @@
     });
 
     // ---------- Projects ----------
+    function figure(p) {
+        if (!p.image) return '';
+        var alt = esc(p.alt || p.title);
+        var img = '<img src="' + esc(p.image) + '" alt="' + alt + '">';
+        return p.still && p.video ? '<button type="button" class="play" data-play' + (p.playAt ? ' style="--play-at:' + esc(p.playAt) + '"' : '') + ' aria-label="Play video: ' + esc(p.title) + '">' + img + '</button>' : img;
+    }
+
     list.innerHTML = projects.map(function (p) {
         var links = (p.links || []).map(function (l) { return link(l.url, l.label); });
-        // Plays in place; without the script's help the link still opens YouTube
-        if (p.video) links.unshift(link(p.video.replace('/embed/', '/watch?v='), 'Watch the video', ' data-video="' + esc(p.video) + '"'));
+        // Plays in place; without the script's help the link still opens the video's own page
+        if (p.video) links.unshift(link(p.watch || p.video.replace('/embed/', '/watch?v='), 'Watch the video', ' data-video="' + esc(p.video) + '"'));
         return '<article class="project" id="' + esc(p.id) + '" data-kind="' + esc(p.kind) + '">' +
-            '<div class="figure"' + (p.lift ? ' style="--lift:' + esc(p.lift) + '"' : '') + '>' +
-            (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.alt || p.title) + '">' : '') + '</div>' +
+            '<div class="figure"' + (p.lift ? ' style="--lift:' + esc(p.lift) + '"' : '') + '>' + figure(p) + '</div>' +
             '<h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>' +
+            (p.more ? '<details><summary>Read more</summary><p>' + esc(p.more) + '</p></details>' : '') +
             '<p class="meta">' + esc(p.kind) + ': ' + esc((p.tags || []).join(', ')) + '</p>' +
             '<div class="links">' + links.join('') + '</div></article>';
     }).join('');
 
+    function playSrc(url) {
+        var parts = url.split('#');
+        return parts[0] + '?autoplay=1' + (/vimeo\.com/.test(url) ? '&dnt=1' : '&rel=0') + (parts[1] ? '#' + parts[1] : '');
+    }
+
     list.addEventListener('click', function (e) {
-        var a = e.target.closest('a[data-video]');
+        var a = e.target.closest('a[data-video], [data-play]');
         if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
         var card = a.closest('.project');
-        var figure = card.querySelector('.figure');
-        figure.classList.add('playing');
-        figure.innerHTML = '<iframe src="' + esc(a.getAttribute('data-video')) + '?autoplay=1&amp;rel=0" title="' +
-            esc(card.querySelector('h3').textContent) + ' video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-        figure.scrollIntoView({ block: 'nearest' });
+        var fig = card.querySelector('.figure');
+        var url = card.querySelector('a[data-video]').getAttribute('data-video');
+        fig.classList.add('playing');
+        fig.innerHTML = '<iframe src="' + esc(playSrc(url)) + '" title="' + esc(card.querySelector('h3').textContent) +
+            ' video" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        fig.scrollIntoView({ block: 'nearest' });
     });
 
     // Cards are rendered after load, so honour a #project-id link by hand
