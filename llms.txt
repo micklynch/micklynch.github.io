@@ -20,6 +20,7 @@
 * **Privata.ai & Patient Data Network** — co-founded startup, internal breach detection.
 * **AI products at Providence** — AI product initiatives across a large health system.
 * **OpenMRS Java SDK** — EMR integration for the Privata.ai platform.
+* **Beating Hearts** (hearts/): interactive 3D hearts, each built by a different AI model.
 * **Talks and teaching**: ViVE 2026 with UiPath, The Data Frontier Podcast, an agents talk on Maven, and the Michener Institute.
 
 ## Contact
