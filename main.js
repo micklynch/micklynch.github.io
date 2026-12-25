@@ -31,12 +31,17 @@
     function figure(p) {
         if (!p.image) return '';
         var alt = esc(p.alt || p.title);
+        if (/\.mp4$/.test(p.image)) {
+            var film = '<video src="' + esc(p.image) + '" poster="' + esc(p.poster || '') + '" aria-label="' + alt + '" muted loop playsinline preload="none"></video>';
+            return (p.imageUrl ? '<a href="' + esc(p.imageUrl) + '">' + film + '</a>' : film) +
+                '<button type="button" class="pause">Play</button>';
+        }
         var img = '<img src="' + esc(p.image) + '" alt="' + alt + '">';
         return p.still && p.video ? '<button type="button" class="play" data-play' + (p.playAt ? ' style="--play-at:' + esc(p.playAt) + '"' : '') + ' aria-label="Play video: ' + esc(p.title) + '">' + img + '</button>' : img;
     }
 
     list.innerHTML = projects.map(function (p) {
-        var links = (p.links || []).map(function (l) { return link(l.url, l.label); });
+        var links = (p.links || []).map(function (l) { return /^https?:/.test(l.url) ? link(l.url, l.label) : '<a href="' + esc(l.url) + '">' + esc(l.label) + '</a>'; });
         // Plays in place; without the script's help the link still opens the video's own page
         if (p.video) links.unshift(link(p.watch || p.video.replace('/embed/', '/watch?v='), 'Watch the video', ' data-video="' + esc(p.video) + '"'));
         return '<article class="project" id="' + esc(p.id) + '" data-kind="' + esc(p.kind) + '">' +

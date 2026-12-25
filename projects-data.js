@@ -13,7 +13,9 @@
      summary   one or two sentences
      more      longer first-person text behind "Read more" (optional)
      tags      short keywords
-     image     path under images/ (optional)
+     image     path under images/ (optional). With a .mp4 here it plays
+               silently while on screen; set poster to a still
+     imageUrl  page to open when the picture is clicked (optional)
      alt       describes the image for screen readers (optional)
      lift      gap between the image and the line under it, e.g. '14px'
                (optional; default is standing on the line)
@@ -53,6 +55,18 @@ window.PROJECTS = [
         video: 'https://player.vimeo.com/video/1172386825#t=16m36s',
         watch: 'https://hlth.com/event-recordings/vive26/sessions/agentic-automation-in-healthcare-how-work-changes-when-ai-becomes-a-teammate',
         links: [{ label: 'Session page at HLTH', url: 'https://hlth.com/event-recordings/vive26/sessions/agentic-automation-in-healthcare-how-work-changes-when-ai-becomes-a-teammate' }]
+    },
+    {
+        id: 'beating-hearts',
+        title: 'Beating Hearts',
+        kind: 'Experiment',
+        summary: 'I spent my PhD teaching computers to find the heart in MRI scans. Now I ask AI models to build one that beats in your browser, and keep every generation.',
+        tags: ['3D', 'Three.js', 'Medical education'],
+        image: 'hearts/media/gray-to-fable-5-2.mp4',
+        poster: 'hearts/media/gray-498.jpg',
+        imageUrl: 'hearts/',
+        alt: 'A Gray\'s Anatomy engraving of the heart turning into a beating 3D model',
+        links: [{ label: 'See the hearts', url: 'hearts/' }, { label: 'Original LinkedIn post', url: 'https://www.linkedin.com/posts/michaellynchphd_fable5-activity-7471010102897192960-PuD2' }]
     },
     {
         id: 'mcp-fhir',

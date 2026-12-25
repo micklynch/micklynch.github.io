@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beating Hearts, Michael Lynch</title>
+<meta name="description" content="Interactive 3D beating hearts, each built by a different AI model, from a Gray\'s Anatomy engraving to the browser.">
+<meta name="author" content="Michael Lynch">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Beating Hearts">
+<meta property="og:description" content="Interactive 3D hearts, each built by a different AI model.">
+<meta property="og:url" content="https://micklynch.github.io/hearts/">
+<meta property="og:image" content="https://micklynch.github.io/hearts/media/fable-5-2.jpg">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css?v=8">
+<link rel="llm" href="/llms.txt" type="text/markdown">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥦</text></svg>">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top hearts-top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="../">Michael Lynch</a>
+      <div>
+        <a href="../#projects">Projects</a>
+        <a href="../#contact">Contact</a>
+      </div>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>Beating hearts</h1>
+        <p>Early in my career I worked in medical image analysis, where building a usable cardiac model took months of segmentation research. Now an AI model can build one in an evening. These are live and beating, and I'm adding more.</p>
+        <a class="btn solid" href="#generations">See the hearts</a>
+      </div>
+      <div class="film">
+        <video src="media/gray-to-fable-5-2.mp4" poster="media/gray-498.jpg" aria-label="A Gray's Anatomy engraving of the heart turning into a beating 3D model" muted loop playsinline preload="none"></video>
+        <button type="button" class="pause">Play</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="wrap generations" id="generations">
+  <h2>The generations</h2>
+  <p>Newest first. Open one to turn it, slice it and change its heart rate. None of them is anatomically correct, but the distance between them is the point.</p>
+  <div id="heart-list"></div>
+  <noscript><p><a href="../fable5.2.html">Fable 5.2 heart</a>, <a href="../heart.html">Fable 5 heart</a></p></noscript>
+</section>
+
+<section class="wrap credit">
+  <p>The engraving is plate 498 from the 1918 edition of <em>Gray's Anatomy</em>, by Henry Vandyke Carter, now in the public domain (<a href="https://commons.wikimedia.org/wiki/File:Gray_internal_structure_of_heart.png" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>).</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="rule heart" aria-hidden="true">
+    <svg width="120" height="74" viewBox="0 0 120 74"><path d="M0 72.5H40C54 72.5 60 70 60 66C44 54 26 40 26 24C26 6 50 0 60 18C70 0 94 6 94 24C94 40 76 54 60 66C60 70 66 72.5 80 72.5H120"/></svg>
+  </div>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Michael Lynch, Toronto</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/micklynch" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.linkedin.com/in/michaellynchphd" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="https://scholar.google.ca/citations?user=Mgdx1_QAAAAJ" target="_blank" rel="noopener noreferrer">Google Scholar</a>
+      <a href="https://medium.com/@micklynch_6905" target="_blank" rel="noopener noreferrer">Medium</a>
+      <a href="./">Beating hearts</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="hearts-data.js?v=1"></script>
+<script src="hearts.js?v=1"></script>
+<script src="../films.js?v=8"></script>
+</body>
+</html>
