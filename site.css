@@ -6,8 +6,9 @@
     --aqua: #8ee6e0;
     --teal: #00565a;
     --line: 3px solid var(--ink);
-    --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
-    --body: "Atkinson Hyperlegible", Verdana, system-ui, sans-serif;
+    --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    --display: var(--body);
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; /* small labels only */
     --figure: clamp(210px, 46vw, 300px); /* height of a project picture */
 }
 
@@ -75,7 +76,7 @@ h3 { font-weight: 600; font-size: 25px; line-height: 1.2; }
 .projects h2 { font-size: clamp(44px, 6vw, 76px); line-height: 1; letter-spacing: -.035em; }
 .projects .intro { margin: 14px 0 28px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 56px; }
-.chip { min-height: 44px; padding: 6px 18px; border: var(--line); border-radius: 999px; background: #fff; color: #000; font: 17px/1.55 var(--body); cursor: pointer; }
+.chip { min-height: 44px; padding: 6px 18px; border: var(--line); border-radius: 999px; background: #fff; color: #000; font: 16px/1.55 var(--mono); cursor: pointer; }
 .chip:hover { background: var(--aqua); }
 .chip[aria-pressed="true"] { background: #000; color: #fff; }
 
@@ -98,7 +99,7 @@ h3 { font-weight: 600; font-size: 25px; line-height: 1.2; }
 .project h3 { margin: 22px 0 6px; font-size: 29px; line-height: 1.15; letter-spacing: -.015em; }
 .project details { margin-top: 10px; }
 .project summary { width: fit-content; padding: 6px 0; font-weight: 700; cursor: pointer; }
-.project .meta { margin: 12px 0; color: var(--ink-2); font-size: 17px; }
+.project .meta { margin: 12px 0; color: var(--ink-2); font: 15px/1.55 var(--mono); }
 .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .links a { padding: 8px 0; font-weight: 700; }
 
@@ -126,7 +127,7 @@ h3 { font-weight: 600; font-size: 25px; line-height: 1.2; }
 .generation .film { flex: 1 1 340px; max-width: 480px; }
 .generation > div:last-child { flex: 1 1 340px; min-width: 0; max-width: 560px; }
 .generation h3 { font-size: 40px; font-weight: 700; letter-spacing: -.02em; }
-.generation .when { margin: 4px 0 14px; color: var(--ink-2); font-size: 17px; }
+.generation .when { margin: 4px 0 14px; color: var(--ink-2); font: 15px/1.55 var(--mono); }
 .generation .row { margin-top: 24px; }
 .credit { padding-bottom: 88px; }
 .credit p { max-width: 42em; font-size: 17px; }
