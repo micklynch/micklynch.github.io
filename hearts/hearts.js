@@ -11,6 +11,8 @@
             '<video src="' + esc(h.film) + '" poster="' + esc(h.poster) + '" aria-label="Beating heart built by ' + esc(h.model) + '" muted loop playsinline preload="none"></video>' +
             '<button type="button" class="pause">Play</button></div>' +
             '<div><h3>' + esc(h.model) + '</h3><p class="when">' + esc(h.when) + '</p><p>' + esc(h.text) + '</p>' +
-            '<div class="row"><a class="btn" href="' + esc(h.page) + '">Open this heart</a></div></div></article>';
+            '<div class="row">' + (h.links || [{ label: 'Open this heart', url: h.page }]).map(function (l) {
+                return '<a class="btn' + (l.solid ? ' solid' : '') + '" href="' + esc(l.url) + '">' + esc(l.label) + '</a>';
+            }).join('') + '</div></div></article>';
     }).join('');
 })();
