@@ -6,6 +6,7 @@
      when    month and year
      text    what is different about this one
      page    the interactive heart, relative to this folder
+     links   optional, instead of one button for page: a list of { label, url, solid }
      film    short silent .mp4 of it beating (square, white background)
      poster  a still from that film
    ============================================================ */
@@ -14,8 +15,9 @@ window.HEARTS = [
     {
         model: 'Opus 5.6',
         when: 'December 2026',
-        text: 'Built as one solid volume, so the walls, fat and vessels join up without gaps. Slice it anywhere and the cut shows muscle, chambers and valves that open and close.',
+        text: 'Built as one solid volume, so the walls, fat and vessels join up without gaps. Slice it anywhere and the cut shows muscle, chambers and valves that open and close. The Three.js version is the one to compare with the others. The second has the same controls, with the tissue and lighting made in Blender.',
         page: 'opus5.6.html',
+        links: [{ label: 'Open the Three.js heart', url: 'opus5.6.html' }, { label: 'Open the Blender heart', url: 'opus5.6-blender.html', solid: true }],
         film: 'media/opus-5-6.mp4',
         poster: 'media/opus-5-6.jpg'
     },
